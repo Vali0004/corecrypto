@@ -60,7 +60,6 @@
 #define MAX_KEY_SIZE            CCAES_KEY_SIZE_256
 #define MAX_BLOCK_SIZE          CCAES_BLOCK_SIZE
 #define MAX_SEED_SIZE           MAX_KEY_SIZE + MAX_BLOCK_SIZE
-#define MAX_BCC_STORAGE_SIZE    48
 #define COUNTER_LENGTH  8
 
 /* Need to determine what fields we need in-memory for the DRBG to function. And to never. Ever. have to call malloc. */
