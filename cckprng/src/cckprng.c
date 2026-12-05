@@ -140,10 +140,14 @@ void cckprng_generate(struct cckprng_ctx *ctx, unsigned gen_idx, size_t nbytes, 
         kprng_unlock(ctx);
         ccdigest_di_clear(di, dctx);
 
+        ccdrbg_status_t rc;
         if (g->epoch == 0) {
-            ccdrbg_init(&ctx->drbg_info, g->drbg, 48, material, 0, NULL, 0, NULL);
+            rc = ccdrbg_init(&ctx->drbg_info, g->drbg, 48, material, 0, NULL, 0, NULL);
         } else {
-            ccdrbg_reseed(&ctx->drbg_info, g->drbg, 48, material, 0, NULL);
+            rc = ccdrbg_reseed(&ctx->drbg_info, g->drbg, 48, material, 0, NULL);
+        }
+        if (rc != CCDRBG_STATUS_OK) {
+            cc_abort("cckprng_generate: drbg seed failure");
         }
         g->epoch = epoch;
         cc_clear(sizeof(material), material);
