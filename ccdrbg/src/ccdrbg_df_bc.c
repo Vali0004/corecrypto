@@ -135,6 +135,11 @@ cc_error_t ccdrbg_df_bc_init(ccdrbg_df_bc_ctx_t *ctx, const struct ccmode_cbc *c
         0x18, 0x19, 0x1a, 0x1b, 0x1c, 0x1d, 0x1e, 0x1f
     };
 
+    // the cbc context and the key must fit what the df context and df_key hold
+    if (cbc->size > sizeof(ctx->cbc_ctx) || key_nbytes > sizeof(df_key)) {
+        return CCERR_PARAMETER;
+    }
+
     err = cccbc_init(cbc, ctx->cbc_ctx, key_nbytes, df_key);
     if (err != CCERR_OK) {
         return err;
