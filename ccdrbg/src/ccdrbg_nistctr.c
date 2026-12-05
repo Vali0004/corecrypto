@@ -49,10 +49,13 @@
 #define DRBG_BCC_STORAGE_BLOCKS_NUM(x) cc_ceiling(DRBG_STATE_SEEDLEN(x)+DRBG_STATE_OUTLEN(x),DRBG_STATE_OUTLEN(x))
 #define DRBG_BCC_STORAGE_SIZE(x) (DRBG_BCC_STORAGE_BLOCKS_NUM(x) * DRBG_STATE_OUTLEN(x))
 
-#define DRBG_STATE_SIZE(custom) (ccn_sizeof_size(sizeof(struct ccdrbg_nistctr_state))) +            \
-                                (2 * ccn_sizeof_size(custom->ctr->size)) +                          \
-                                (ccn_sizeof_size(custom->key_length)) +                             \
-                                (2 * ccn_sizeof_size((cc_ceiling((custom->key_length + custom->ctr->ecb_block_size), custom->ctr->ecb_block_size) * 8)))
+// the cc_unit region as ccdrbg_nistctr_init lays it out: bcc_scratch (one block), bcc_initial_state
+// and bcc_tmp (DRBG_BCC_STORAGE_SIZE each), then the ctr and df contexts, each offset rounded to a unit
+#define DRBG_BCC_STORAGE_SIZE_FOR(key, block) (cc_ceiling((key) + (block) + (block), (block)) * (block))
+#define DRBG_REGION_SIZE(key, block, ctr) \
+    (ccn_sizeof_size((block) + 2 * DRBG_BCC_STORAGE_SIZE_FOR(key, block) + (ctr)) + ccn_sizeof_size(ctr))
+#define DRBG_STATE_SIZE(custom) (ccn_sizeof_size(sizeof(struct ccdrbg_nistctr_state)) + \
+    DRBG_REGION_SIZE((custom)->key_length, (custom)->ctr->ecb_block_size, (custom)->ctr->size))
 
 #define MAX_KEY_SIZE            CCAES_KEY_SIZE_256
 #define MAX_BLOCK_SIZE          CCAES_BLOCK_SIZE
@@ -200,6 +203,11 @@ ccdrbg_status_t ccdrbg_nistctr_init(const struct ccdrbg_info *info,
     _state->bcc_tmp = (uint8_t *)__get_memory_offset((DRBG_BCC_STORAGE_SIZE(state) + DRBG_STATE_OUTLEN(state)));
     _state->ctr_ctx = (ccctr_ctx *)__get_memory_offset(((2 * DRBG_BCC_STORAGE_SIZE(state)) + DRBG_STATE_OUTLEN(state)));
     _state->df_ctx = (ccctr_ctx *)__get_memory_offset(((2 * DRBG_BCC_STORAGE_SIZE(state)) + DRBG_STATE_OUTLEN(state)) + DRBG_STATE_CTR_MODE(state)->size);
+
+    // the layout must end inside the state the caller allocated from info->size
+    if ((size_t)((const uint8_t *)_state->df_ctx + DRBG_STATE_CTR_MODE(state)->size - (const uint8_t *)_state) > info->size) {
+        return CCDRBG_STATUS_PARAM_ERROR;
+    }
 
     //
     // ensure a clean state
