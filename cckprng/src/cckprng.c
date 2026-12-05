@@ -66,6 +66,9 @@ void cckprng_init_with_getentropy(struct cckprng_ctx *ctx, unsigned max_ngens, s
 
     size_t stride = (ctx->drbg_info.size + 15) & ~(size_t)15;
     ctx->drbg_states = cc_heap_allocate(stride * max_ngens);
+    if (ctx->drbg_states == NULL) {
+        cc_abort("cckprng_init: no memory for the generator states");
+    }
     cc_clear(stride * max_ngens, ctx->drbg_states);
     for (unsigned i = 0; i < max_ngens; i++) {
         ctx->gens[i].drbg = (struct ccdrbg_state *)(ctx->drbg_states + stride * i);
