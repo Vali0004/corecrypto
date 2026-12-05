@@ -193,6 +193,12 @@ ccdrbg_status_t ccdrbg_nistctr_init(const struct ccdrbg_info *info,
     const struct ccdrbg_nistctr_custom *_custom = (const struct ccdrbg_nistctr_custom *)info->custom;\
     uint8_t seed_material[MAX_SEED_SIZE];
 
+    // the layout must fit the state the caller allocated from info->size, checked in sizes
+    // before anything is written to it
+    if (DRBG_STATE_SIZE(_custom) > info->size) {
+        return CCDRBG_STATUS_PARAM_ERROR;
+    }
+
     _state->ctr_mode = _custom->ctr;
     _state->key_length = _custom->key_length;
     _state->strictFIPS = _custom->strictFIPS;
@@ -203,11 +209,6 @@ ccdrbg_status_t ccdrbg_nistctr_init(const struct ccdrbg_info *info,
     _state->bcc_tmp = (uint8_t *)__get_memory_offset((DRBG_BCC_STORAGE_SIZE(state) + DRBG_STATE_OUTLEN(state)));
     _state->ctr_ctx = (ccctr_ctx *)__get_memory_offset(((2 * DRBG_BCC_STORAGE_SIZE(state)) + DRBG_STATE_OUTLEN(state)));
     _state->df_ctx = (ccctr_ctx *)__get_memory_offset(((2 * DRBG_BCC_STORAGE_SIZE(state)) + DRBG_STATE_OUTLEN(state)) + DRBG_STATE_CTR_MODE(state)->size);
-
-    // the layout must end inside the state the caller allocated from info->size
-    if ((size_t)((const uint8_t *)_state->df_ctx + DRBG_STATE_CTR_MODE(state)->size - (const uint8_t *)_state) > info->size) {
-        return CCDRBG_STATUS_PARAM_ERROR;
-    }
 
     //
     // ensure a clean state
