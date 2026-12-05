@@ -50,7 +50,7 @@ static const uint8_t no_df_output[] = "\xec\x2e\x92\x97\x6c\x00\xb2\x36\x48\x38\
 
 cc_error_t ccpost_ctr_drbg_validate_no_df_no_pr(void)
 {
-    uint8_t state[1600];
+    uint8_t state[1600] cc_aligned(sizeof(cc_unit));
     struct ccdrbg_info info;
     cc_error_t stat;
     uint8_t rand[64];
@@ -161,7 +161,7 @@ cc_error_t ccpost_ctr_drbg_validate_no_df_pr(void)
 
     ccdrbg_factory_nistctr(&info, &custom);
 
-    uint8_t state[1600];
+    uint8_t state[1600] cc_aligned(sizeof(cc_unit));
     struct ccdrbg_state *drbg = (struct ccdrbg_state *)state;
     cc_clear(sizeof(state), state);
 
@@ -267,7 +267,7 @@ cc_error_t ccpost_ctr_drbg_validate_df_pr(void)
 
     ccdrbg_factory_nistctr(&info, &custom);
 
-    uint8_t state[1600];
+    uint8_t state[1600] cc_aligned(sizeof(cc_unit));
     struct ccdrbg_state *drbg = (struct ccdrbg_state *)state;
     cc_clear(sizeof(state), state);
 
