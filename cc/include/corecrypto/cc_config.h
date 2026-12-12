@@ -86,10 +86,16 @@
     #endif
 #elif defined (__i386__) && __i386__
     #define CC_ARCH_I386     1
+#elif defined (__riscv) && defined (__riscv_xlen) && __riscv_xlen == 64
+    // riscv64 has no corecrypto assembly, the portable C runs everywhere
+    #define CC_ARCH_RISCV64  1
+    #if !defined(CC_ENABLE_ASM)
+        #define CC_ENABLE_ASM   0
+    #endif
 #endif
 
 /* Configure the size of cc units, which is usually the register size. */
-#if CC_ARCH_X86_64 || CC_ARCH_ARM64
+#if CC_ARCH_X86_64 || CC_ARCH_ARM64 || CC_ARCH_RISCV64
     #define CC_UNIT_SIZE    8
 #elif CC_ARCH_I386 || CC_ARCH_ARM
     #define CC_UNIT_SIZE    4
@@ -165,7 +171,7 @@
     #endif
 
     #if __has_attribute(mode)
-        #if (CC_ARCH_X86_64 || CC_ARCH_ARM64) && !CC_PLATFORM_WINDOWS
+        #if (CC_ARCH_X86_64 || CC_ARCH_ARM64 || CC_ARCH_RISCV64) && !CC_PLATFORM_WINDOWS
             #define CC_UNIT_ALLOW_UINT128_DUNIT 1
         #else
             #define CC_UNIT_ALLOW_UINT128_DUNIT 0
